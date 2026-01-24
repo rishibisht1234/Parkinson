@@ -4,8 +4,6 @@ uvicorn
 numpy
 joblib
 scikit-learn==1.7.2
-
-shap
 matplotlib
 
 librosa
@@ -15,6 +13,4 @@ opencv-python-headless
 pillow
 
 python-multipart
-
-openai
 groq
