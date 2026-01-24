@@ -155,3 +155,6 @@ def educational_endpoint(payload: EducationalQuestion):
 
 
 PORT = int(os.environ.get("PORT", 8000))
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("main:app", host="0.0.0.0", port=PORT)
