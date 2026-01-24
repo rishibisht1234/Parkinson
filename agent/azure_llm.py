@@ -1,28 +1,13 @@
 import os
 import logging
-from openai import AzureOpenAI
+from groq import Groq
 
-# -------------------------------------------------
-# Logging (shows up in Azure App Service logs)
-# -------------------------------------------------
-logger = logging.getLogger("azure_llm")
+logger = logging.getLogger("llm")
 logging.basicConfig(level=logging.INFO)
 
-# -------------------------------------------------
-# Environment variables
-# -------------------------------------------------
-AZURE_OPENAI_API_KEY = os.getenv("AZURE_OPENAI_API_KEY")
-AZURE_OPENAI_ENDPOINT = os.getenv("AZURE_OPENAI_ENDPOINT")
-AZURE_OPENAI_DEPLOYMENT = os.getenv("AZURE_OPENAI_DEPLOYMENT")
-AZURE_OPENAI_API_VERSION = os.getenv(
-    "AZURE_OPENAI_API_VERSION", "2024-02-15-preview"
-)
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
-# -------------------------------------------------
-# Lazy Azure OpenAI client (important for Azure)
-# -------------------------------------------------
 _client = None
-
 
 def _get_client():
     global _client
@@ -30,43 +15,21 @@ def _get_client():
     if _client is not None:
         return _client
 
-    if not AZURE_OPENAI_API_KEY:
-        logger.warning("AZURE_OPENAI_API_KEY not set")
-        return None
-
-    if not AZURE_OPENAI_ENDPOINT:
-        logger.warning("AZURE_OPENAI_ENDPOINT not set")
-        return None
-
-    if not AZURE_OPENAI_DEPLOYMENT:
-        logger.warning("AZURE_OPENAI_DEPLOYMENT not set")
+    if not GROQ_API_KEY:
+        logger.warning("GROQ_API_KEY not set")
         return None
 
     try:
-        _client = AzureOpenAI(
-            api_key=AZURE_OPENAI_API_KEY,
-            api_version=AZURE_OPENAI_API_VERSION,
-            azure_endpoint=AZURE_OPENAI_ENDPOINT,
-        )
-        logger.info("Azure OpenAI client initialized")
+        _client = Groq(api_key=GROQ_API_KEY)
+        logger.info("Groq client initialized")
         return _client
 
     except Exception:
-        logger.exception("Failed to initialize Azure OpenAI client")
+        logger.exception("Failed to initialize Groq client")
         return None
 
 
-# -------------------------------------------------
-# Public LLM call (SAFE + GUARDED)
-# -------------------------------------------------
 def call_llm(facts: dict) -> str:
-    """
-    Uses Azure OpenAI to generate a cautious explanation
-    using ONLY risk_score and risk_band.
-
-    Falls back safely if LLM is unavailable.
-    """
-
     client = _get_client()
     if client is None:
         return _fallback_explanation(facts)
@@ -93,7 +56,7 @@ def call_llm(facts: dict) -> str:
 
     try:
         response = client.chat.completions.create(
-            model=AZURE_OPENAI_DEPLOYMENT,
+            model="llama3-8b-8192",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
@@ -105,19 +68,11 @@ def call_llm(facts: dict) -> str:
         return response.choices[0].message.content.strip()
 
     except Exception:
-        logger.exception("Azure OpenAI call failed")
+        logger.exception("Groq call failed")
         return _fallback_explanation(facts)
 
 
-# -------------------------------------------------
-# Deterministic fallback (CRITICAL)
-# -------------------------------------------------
 def _fallback_explanation(facts: dict) -> str:
-    """
-    Safe explanation when LLM is unavailable.
-    Deterministic, non-medical, and compliant.
-    """
-
     band = facts.get("risk_band", "Unknown Risk")
 
     return (

@@ -1,6 +1,6 @@
 import os
 import logging
-from openai import AzureOpenAI
+from groq import Groq
 
 logger = logging.getLogger("educational_llm")
 
@@ -13,23 +13,18 @@ def _get_client():
     if _client is not None:
         return _client
 
-    api_key = os.getenv("AZURE_OPENAI_API_KEY")
-    endpoint = os.getenv("AZURE_OPENAI_ENDPOINT")
-    deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT")
+    api_key = os.getenv("GROQ_API_KEY")
 
-    if not all([api_key, endpoint, deployment]):
-        logger.warning("Azure OpenAI not configured for educational chat")
+    if not api_key:
+        logger.warning("GROQ_API_KEY not set for educational chat")
         return None
 
     try:
-        _client = AzureOpenAI(
-            api_key=api_key,
-            api_version="2024-02-15-preview",
-            azure_endpoint=endpoint,
-        )
+        _client = Groq(api_key=api_key)
+        logger.info("Groq client initialized for educational chat")
         return _client
     except Exception:
-        logger.exception("Failed to initialize Azure OpenAI client")
+        logger.exception("Failed to initialize Groq client")
         return None
 
 
@@ -56,7 +51,7 @@ def educational_chat(question: str) -> str:
 
     try:
         response = client.chat.completions.create(
-            model=os.getenv("AZURE_OPENAI_DEPLOYMENT"),
+            model="llama3-8b-8192",
             messages=[
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
