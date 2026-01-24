@@ -5,7 +5,7 @@ numpy
 joblib
 scikit-learn==1.7.2
 matplotlib
-
+shap
 librosa
 soundfile
 opencv-python-headless==4.10.0.84
