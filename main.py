@@ -96,8 +96,9 @@ async def predict(
             modality = modality_contributions(shap_values)
             clinical_text = clinical_explanation(risk, modality)
         else:
-            modality = None
+            modality = {}  # empty object instead of null
             clinical_text = "Explainability disabled for production deployment."
+
 
         return {
             "risk_score": float(risk),
